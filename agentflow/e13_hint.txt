@@ -1,0 +1,52 @@
+Lessons from three prior rounds, all verified against the gate. Follow ALL of
+them together; each round failed by fixing one and breaking another.
+
+1. STRUCTURE (round 1 lesson). The running max/argmax is a 1-cycle
+   loop-carried recurrence: it updates from its own previous-cycle value. Keep
+   its ENTIRE compare-and-update in one stage. Pipeline only the feed-forward
+   score computation (the multiply/accumulate tree) into the stage before it.
+   One cut, declare '// LATENCY: 1' truthfully as line 2.
+
+2. LOCKSTEP CONTROLS (round 1 lesson). The command byte, data byte, write
+   enables, and output selection must travel through the SAME single stage of
+   delay, so every architectural effect (key memory write, max update, result
+   read) lands exactly 1 cycle later than the flat design, uniformly.
+
+3. RESET INVALIDATES IN-FLIGHT WORK ONLY (rounds 2 and 3 lessons). Round 2
+   was 19 lines from green: its only bug was that a stale score sitting in the
+   stage register when reset ended then updated the max, poisoning state. The
+   fix is narrow: carry one $valid bit through the pipe, deassert it during
+   reset, and AND it into the max/argmax update enable and memory write enable
+   in the recurrence stage. Round 3 overcorrected by gating and resetting far
+   more than that and broke almost every output. Do NOT change how the
+   architectural state itself resets; the flat design's reset behavior for
+   memory, max, and outputs is already correct. Only in-flight pipe contents
+   need invalidating.
+
+LESSON 4, THE CANONICAL TL-VERILOG IDIOM (from Makerchip's FPGA Multiplier
+example, confirmed by the language author). Do NOT hand-stage a valid bit;
+TL-Verilog's when-scope does the alignment for you:
+
+   |pipe
+      @0
+         $valid = ! *reset;
+      ?$valid
+         @0
+            ... capture inputs ...
+         @1
+            $partial[..] = ...;   // pipelined feed-forward work
+         @2
+            ... more stages ...
+
+Everything inside the ?$valid scope is automatically gated by $valid AS OF
+EACH STAGE, so logic at @2 sees the valid from two cycles earlier without any
+manual delaying, and anything computed while reset was high marches through
+tagged invalid. Apply it here:
+1. Put the score computation stages inside ?$valid.
+2. Keep the max/argmax compare-and-update in its single recurrence stage, and
+   gate that state update (and the key memory write) on the STAGED valid of
+   its stage, i.e. simply reference $valid inside the same ?$valid scope at
+   that stage.
+3. This replaces the hand-rolled valid from lesson 3 and eliminates the
+   stale-data-after-reset bug by construction. Declare '// LATENCY: N'
+   truthfully as before.

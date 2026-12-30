@@ -33,17 +33,22 @@ Commands are sampled on every rising clock edge. `cmd = uio_in[1:0]`.
 | 11 | READ | uo_out presents a result byte, rotating each READ cycle: 1st READ after any non-READ shows {2'b00, best_index[5:0]}, 2nd shows best score high byte, 3rd shows best score low byte, 4th wraps to best_index again, and so on. |
 
 Notes:
-- A partially streamed key (fewer than 8 STREAM_K bytes before another command
+- A partially streamed key (fewer than 8 STREAM_K bytes before IDLE or LOAD_Q
   interrupts) is DISCARDED: the dimension counter and its partial accumulator reset,
-  and the key index does not increment.
+  and the key index does not increment. READ does not discard it: the partial key is
+  kept, and the next STREAM_K byte continues it.
 - LOAD_Q writes the query buffer in place, one byte per cycle. Interrupting a partial
-  load resets the fill counter to 0; bytes already written stay in the buffer, so a
-  query is only meaningful after 8 uninterrupted LOAD_Q bytes. This keeps the
+  load with IDLE or STREAM_K resets the fill counter to 0; bytes already written stay
+  in the buffer, so a query is only meaningful after 8 LOAD_Q bytes with no IDLE or
+  STREAM_K between them. READ keeps the fill counter. This keeps the
   hardware to a single 8-byte buffer.
 - Reset (rst_n = 0) clears everything: q = all zeros, best = -32768, best_index = 0,
   key count = 0, uo_out = 0.
 - Saturation applies at every accumulate step, not only at the end.
 - During non-READ cycles, uo_out holds its last value (0 after reset).
+- Correction, Dec 2026: the first two notes used to say that any other command
+  interrupts a partial key or a partial load. The Python model, the reference and the
+  submitted design all keep both during READ. The text was wrong, not the design.
 
 ## Sizing intent
 

@@ -1,7 +1,11 @@
 # E13: Agent-driven pipelining under spec v2 — honest null result
 
 Five rounds, ~$1.20 total, zero champions. Baseline flat design remains:
-depth 121 (yosys ltp), 994 cells, latency 0.
+depth 121 (yosys ltp), latency 0, 1,075 standard cells after synthesis.
+
+Correction, Dec 2026: this page used to say "994 cells". That figure was wrong.
+It is the sum of every number in the Yosys report (wires, wire bits, ports and
+cells), not a cell count. The runs below used that same sum as their cell limit.
 
 Round history:
 - R1 (no hint, deepseek+claude): deepseek 4/4 reasoning-exhaustion; claude

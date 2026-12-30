@@ -10,7 +10,8 @@ relate them.
 `bmc/` holds a miter (`bmc_top.sv`): both implementations receive identical
 free inputs, reset is held for the first two cycles, and all three outputs are
 asserted equal on every cycle after. `sby` in BMC mode with bitwuzla proves
-this exhaustively to depth 18 on the shipped 994-cell design:
+this exhaustively to depth 18 on the shipped design (1,075 standard cells
+after synthesis):
 
     SBY [cross_bmc] DONE (PASS, rc=0)
 
@@ -19,9 +20,13 @@ interleaving, that makes the two implementations diverge on any output within
 the first 15 cycles after reset release. That window covers a full query load
 plus arbitrary command interleavings, exhaustively, which no finite testbench
 can claim. It does not cover longer transactions such as a full 64-key stream;
-beyond this depth the solver cost grows steeply (the pre-shrink 1054-cell
-design could not clear depth 18 in over four hours, the smaller design proved
-it in about 35 minutes).
+beyond this depth the solver cost grows steeply (the design before the area
+run could not clear depth 18 in over four hours, the shipped design proved it
+in about 35 minutes).
+
+Correction, Dec 2026: this page used to call the two designs "994-cell" and
+"1054-cell". Those figures were wrong. They are the sum of every number in the
+Yosys report (wires, wire bits, ports and cells), not cell counts.
 
 ## Unbounded equivalence: NOT proved
 

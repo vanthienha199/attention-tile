@@ -51,3 +51,8 @@ reset).
 Report both fmax and cell count. Target: fmax above the v1 66 MHz with area
 fitting the 1x1 tile budget. Neither metric alone decides; a result is a
 (fmax, cells, N) triple.
+
+Correction, Dec 2026: the "Number of cells" that check.sh and check_v2.sh print
+is not a cell count. It is the sum of every number in the Yosys report (wires,
+wire bits, ports and cells). It gives 994 for the v1 design, which has 1,075
+standard cells after synthesis.
